@@ -2,7 +2,7 @@
 
 #include <cstdint>
 #include <string>
-#include <string_view>
+#include <string_view> // * 17 视图
 
 class Reader;
 class Writer;
@@ -10,6 +10,7 @@ class Writer;
 class ByteStream
 {
 public:
+  // * 避免单参隐式转换
   explicit ByteStream( uint64_t capacity );
 
   // Helper functions (provided) to access the ByteStream's Reader and Writer interfaces
@@ -23,8 +24,12 @@ public:
 
 protected:
   // Please add any additional state to the ByteStream here, and not to the Writer and Reader interfaces.
-  uint64_t capacity_;
-  bool error_ {};
+  std::string buf_ {};
+  bool closed_ { false };
+  uint64_t bytes_pushed_ { 0 };
+  uint64_t bytes_popped_ { 0 };
+  uint64_t capacity_ { 0 };
+  bool error_ { false };
 };
 
 class Writer : public ByteStream
@@ -49,8 +54,8 @@ public:
   uint64_t bytes_popped() const;   // Total number of bytes cumulatively popped from stream
 };
 
-/*
- * read: A (provided) helper function thats peeks and pops up to `len` bytes
- * from a ByteStream Reader into a string;
- */
+//
+// read: A (provided) helper function thats peeks and pops up to `len` bytes
+// from a ByteStream Reader into a string;
+//
 void read( Reader& reader, uint64_t len, std::string& out );
