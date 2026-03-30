@@ -1,6 +1,6 @@
 #pragma once
 
-#include <cstdint>
+#include <cstdint> // * 11，整形宽度固定类型
 
 //
 // The Wrap32 type represents a 32-bit unsigned integer that:
