@@ -2,6 +2,8 @@
 
 #include "byte_stream.hh"
 
+#include <set>
+
 class Reassembler
 {
 public:
@@ -41,5 +43,24 @@ public:
   const Writer& writer() const { return output_.writer(); }
 
 private:
-  ByteStream output_; // the Reassembler writes to this ByteStream
+  struct Interval
+  { // [)
+    std::string data;
+    uint64_t begin_idx;
+    uint64_t end_idx;
+
+    bool operator<( const Interval& rhs ) const
+    { // 小，长
+      if ( this->begin_idx == rhs.begin_idx ) {
+        return this->end_idx > rhs.end_idx;
+      }
+      return this->begin_idx < rhs.begin_idx;
+    }
+  };
+
+private:
+  ByteStream output_;                // the Reassembler writes to this ByteStream
+  std::set<Interval> buf_ {};        // 重组字节流缓存
+  uint64_t next_expected_idx_ { 0 }; // 顺序字节流期待接收的下一个字节序号
+  uint64_t eof_idx_ { UINT64_MAX };  // 结束序号
 };

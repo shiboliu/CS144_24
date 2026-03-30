@@ -10,10 +10,10 @@ public:
   // Construct with given Reassembler
   explicit TCPReceiver( Reassembler&& reassembler ) : reassembler_( std::move( reassembler ) ) {}
 
-  /*
-   * The TCPReceiver receives TCPSenderMessages, inserting their payload into the Reassembler
-   * at the correct stream index.
-   */
+  // 
+  // The TCPReceiver receives TCPSenderMessages, inserting their payload into the Reassembler
+  // at the correct stream index.
+  // 
   void receive( TCPSenderMessage message );
 
   // The TCPReceiver sends TCPReceiverMessages to the peer's TCPSender.

@@ -3,10 +3,8 @@
 #include <cstdint>
 #include <stdexcept>
 
-/*
- * read: A helper function thats peeks and pops up to `len` bytes
- * from a ByteStream Reader into a string;
- */
+// read: A helper function thats peeks and pops up to `len` bytes
+// from a ByteStream Reader into a string;
 void read( Reader& reader, uint64_t len, std::string& out )
 {
   out.clear();
@@ -26,6 +24,7 @@ void read( Reader& reader, uint64_t len, std::string& out )
 
 Reader& ByteStream::reader()
 {
+  // * 11 关键字
   static_assert( sizeof( Reader ) == sizeof( ByteStream ),
                  "Please add member variables to the ByteStream base, not the ByteStream Reader." );
 
