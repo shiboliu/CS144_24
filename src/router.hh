@@ -1,7 +1,12 @@
 #pragma once
 
+#include <array>
+#include <cstdint>
 #include <memory>
 #include <optional>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 #include "exception.hh"
 #include "network_interface.hh"
@@ -35,4 +40,12 @@ public:
 private:
   // The router's collection of network interfaces
   std::vector<std::shared_ptr<NetworkInterface>> _interfaces {};
+
+  using info = std::pair<size_t, std::optional<Address>>; // <interface_num, next_hop>
+  // routing_table_[prefix_length] = unordered_map<prefix, <interface_num, next_hop>>
+  std::array<std::unordered_map<uint32_t, info>, 32> routing_table_ {};
+
+  // 最长前缀匹配
+  // \param[uint32_t] 目标 IP Addr
+  [[nodiscard]] auto match( uint32_t ) const noexcept -> std::optional<info>;
 };

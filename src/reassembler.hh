@@ -2,7 +2,9 @@
 
 #include "byte_stream.hh"
 
-#include <set>
+#include <limits>
+#include <set> // 红黑树
+#include <string>
 
 class Reassembler
 {
@@ -45,17 +47,11 @@ public:
 private:
   struct Interval
   { // [)
+    uint64_t begin;
     std::string data;
-    uint64_t begin_idx;
-    uint64_t end_idx;
 
-    bool operator<( const Interval& rhs ) const
-    { // 小，长
-      if ( this->begin_idx == rhs.begin_idx ) {
-        return this->end_idx > rhs.end_idx;
-      }
-      return this->begin_idx < rhs.begin_idx;
-    }
+    bool operator<( const Interval& rhs ) const { return this->begin < rhs.begin; }
+    uint64_t end() const { return begin + data.length(); }
   };
 
 private:
@@ -63,4 +59,9 @@ private:
   std::set<Interval> buf_ {};        // 重组字节流缓存
   uint64_t next_expected_idx_ { 0 }; // 顺序字节流期待接收的下一个字节序号
   uint64_t eof_idx_ { UINT64_MAX };  // 结束序号
+  uint64_t bytes_pending_ { 0 };     // How many bytes are stored in the Reassembler itself?
+
+private:
+  // 内部辅助函数：处理区间插入与合并
+  void add_to_storage( uint64_t first_index, std::string data );
 };

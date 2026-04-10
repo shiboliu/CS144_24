@@ -14,24 +14,24 @@
 class TCPSender
 {
 public:
-  /* Construct TCP sender with given default Retransmission Timeout and possible ISN */
+  // Construct TCP sender with given default Retransmission Timeout and possible ISN
   TCPSender( ByteStream&& input, Wrap32 isn, uint64_t initial_RTO_ms )
-    : input_( std::move( input ) ), isn_( isn ), initial_RTO_ms_( initial_RTO_ms )
+    : input_( std::move( input ) ), isn_( isn ), initial_RTO_ms_( initial_RTO_ms ), cur_RTO_ms_( initial_RTO_ms )
   {}
 
-  /* Generate an empty TCPSenderMessage */
+  // Generate an empty TCPSenderMessage
   TCPSenderMessage make_empty_message() const;
 
-  /* Receive and process a TCPReceiverMessage from the peer's receiver */
+  // Receive and process a TCPReceiverMessage from the peer's receiver
   void receive( const TCPReceiverMessage& msg );
 
-  /* Type of the `transmit` function that the push and tick methods can use to send messages */
-  using TransmitFunction = std::function<void( const TCPSenderMessage& )>;
+  // Type of the `transmit` function that the push and tick methods can use to send messages
+  using TransmitFunction = std::function<void( const TCPSenderMessage& )>; // *
 
-  /* Push bytes from the outbound stream */
+  // Push bytes from the outbound stream
   void push( const TransmitFunction& transmit );
 
-  /* Time has passed by the given # of milliseconds since the last time the tick() method was called */
+  // Time has passed by the given # of milliseconds since the last time the tick() method was called
   void tick( uint64_t ms_since_last_tick, const TransmitFunction& transmit );
 
   // Accessors
@@ -47,5 +47,20 @@ private:
   // Variables initialized in constructor
   ByteStream input_;
   Wrap32 isn_;
-  uint64_t initial_RTO_ms_;
+  uint64_t initial_RTO_ms_ {};
+  uint64_t cur_RTO_ms_ {};
+
+  uint64_t next_seqno_ { 0 };       // bytes_send_
+  uint64_t last_acked_seqno_ { 0 }; // bytes_ack_
+
+  uint64_t consecutive_retransmissions_ { 0 };
+  uint16_t window_size_ { 1 }; // 接收方通告的窗口大小，限制发送发发送
+
+  bool syn_sent_ { false };
+  bool fin_sent_ { false };
+
+  uint64_t timer_ms_ { 0 };
+  bool timer_running_ { false };
+
+  std::queue<TCPSenderMessage> outstanding_segments_ {}; // 存储所有已发送但尚未被确定（ACK）的报文
 };

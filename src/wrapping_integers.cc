@@ -10,25 +10,31 @@ using namespace std;
 //
 Wrap32 Wrap32::wrap( uint64_t n, Wrap32 zero_point )
 {
-  return Wrap32 { zero_point + static_cast<uint32_t>( n ) };
+  // 利用 uint32_t 的自动溢出特性，相当于执行了 n mod 2^32
+  return zero_point + static_cast<uint32_t>( n );
 }
 
-/* absolute seqno = n * (1 << 32) + (seqno - zero_point)，n 未知 */
+// absolute seqno = n * (1 << 32) + (seqno - zero_point)，n 未知
+// 假设 checkpoint 与真实值距离小于 2^31
 uint64_t Wrap32::unwrap( Wrap32 zero_point, uint64_t checkpoint ) const
 {
-  uint32_t offset = this->raw_value_ - zero_point.raw_value_;
-  uint64_t tmp = ( checkpoint & 0xFFFFFFFF00000000 ) + offset;
-  uint64_t ans = tmp;
-  // 无需考虑上溢，进行类型转换，+ ( 1UL << 32 )
-  if ( abs( static_cast<int64_t>( tmp + ( 1UL << 32 ) - checkpoint ) )
-       < abs( static_cast<int64_t>( tmp - checkpoint ) ) ) {
-    ans = tmp + ( 1UL << 32 );
+  // 1. 计算 checkpoint 对应的 32 位值
+  uint32_t checkpoint_32 = wrap( checkpoint, zero_point ).raw_value_;
+
+  // 2. 计算当前 raw_value_ 与 checkpoint_32 之间的 32 位差距
+  // 关键技巧：将其强制转换为 int32_t
+  // 这样在 2^32 的圆环上，它会自动选择最短的路径（正向或反向），范围在 [-2^31, 2^31 - 1] 之间
+  int32_t offset = raw_value_ - checkpoint_32;
+
+  // 3. 将这个位移应用到 64 位的 checkpoint 上
+  uint64_t result = checkpoint + offset;
+
+  // 4. 处理边缘情况：下溢出（Underflow）
+  // 如果 checkpoint 很小，而 offset 是负数，result 可能会因为 uint64 溢出变成一个巨大的数
+  // 此时绝对序列号不可能是负的，所以我们要把它加回一个周期 (2^32)
+  if ( offset < 0 && result > checkpoint ) {
+    return result + ( 1ULL << 32 );
   }
-  // 考虑下溢，- ( 1UL << 32 )
-  if ( tmp >= ( 1UL << 32 )
-       && abs( static_cast<int64_t>( tmp - ( 1UL << 32 ) - checkpoint ) )
-            < abs( static_cast<int64_t>( ans - checkpoint ) ) ) {
-    ans = tmp - ( 1UL << 32 );
-  }
-  return ans;
+
+  return result;
 }

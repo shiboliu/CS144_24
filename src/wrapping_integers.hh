@@ -7,7 +7,6 @@
 //    - starts at an arbitrary "zero point" (initial value), and
 //    - wraps back to zero when it reaches 2^32 - 1.
 //
-
 class Wrap32
 {
 public:
@@ -29,5 +28,5 @@ public:
   bool operator==( const Wrap32& other ) const { return raw_value_ == other.raw_value_; }
 
 protected:
-  uint32_t raw_value_ {};
+  uint32_t raw_value_ {}; // TCP 头里的 32 位序号
 };

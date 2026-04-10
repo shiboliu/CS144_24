@@ -1,32 +1,17 @@
 #pragma once
 
-#include <queue>
-
 #include "address.hh"
+#include "arp_message.hh"
 #include "ethernet_frame.hh"
 #include "ipv4_datagram.hh"
 
-// A "network interface" that connects IP (the internet layer, or network layer)
-// with Ethernet (the network access layer, or link layer).
+#include <cstddef>
+#include <cstdint>
+#include <queue>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
-// This module is the lowest layer of a TCP/IP stack
-// (connecting IP with the lower-layer network protocol,
-// e.g. Ethernet). But the same module is also used repeatedly
-// as part of a router: a router generally has many network
-// interfaces, and the router's job is to route Internet datagrams
-// between the different interfaces.
-
-// The network interface translates datagrams (coming from the
-// "customer," e.g. a TCP/IP stack or router) into Ethernet
-// frames. To fill in the Ethernet destination address, it looks up
-// the Ethernet address of the next IP hop of each datagram, making
-// requests with the [Address Resolution Protocol](\ref rfc::rfc826).
-// In the opposite direction, the network interface accepts Ethernet
-// frames, checks if they are intended for it, and if so, processes
-// the the payload depending on its type. If it's an IPv4 datagram,
-// the network interface passes it up the stack. If it's an ARP
-// request or reply, the network interface processes the frame
-// and learns or replies as necessary.
 class NetworkInterface
 {
 public:
@@ -81,4 +66,25 @@ private:
 
   // Datagrams that have been received
   std::queue<InternetDatagram> datagrams_received_ {};
+
+  auto make_arp( uint16_t, const EthernetAddress&, uint32_t ) const noexcept -> ARPMessage;
+
+  static constexpr size_t ARP_ENTRY_TTL_ms { 30'000 };   // 映射存在时长
+  static constexpr size_t ARP_RESPONSE_TTL_ms { 5'000 }; // arp request 间隔
+
+  // 计时器
+  struct Timer
+  {
+    size_t _ms {};
+    constexpr Timer& tick( const size_t& ms_since_last_tick ) noexcept { return _ms += ms_since_last_tick, *this; }
+    [[nodiscard]] constexpr bool expired( const size_t& TTL_ms ) const noexcept { return _ms >= TTL_ms; }
+  };
+
+  using AddressNumeric = decltype( ip_address_.ipv4_numeric() );
+  // [num ip] = vector<排队IPgram>
+  std::unordered_map<AddressNumeric, std::vector<InternetDatagram>> dgrams_waitting_ {};
+  // [num ip] = 此 ip 的 arp 广播时长
+  std::unordered_map<AddressNumeric, Timer> waitting_timer_ {};
+  // [num ip] = pair<mac addr, 映射时长>
+  std::unordered_map<AddressNumeric, std::pair<EthernetAddress, Timer>> ARP_cache_ {};
 };
