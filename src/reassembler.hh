@@ -62,6 +62,6 @@ private:
   uint64_t bytes_pending_ { 0 };     // How many bytes are stored in the Reassembler itself?
 
 private:
-  // 内部辅助函数：处理区间插入与合并
+  // 处理区间插入与合并
   void add_to_storage( uint64_t first_index, std::string data );
 };

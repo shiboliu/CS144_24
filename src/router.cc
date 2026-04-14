@@ -19,15 +19,16 @@ void Router::add_route( const uint32_t route_prefix,
                         const optional<Address> next_hop,
                         const size_t interface_num )
 {
+  // * rotr 20 循环右移
   routing_table_[prefix_length][rotr( route_prefix, 32 - prefix_length )] = { interface_num, next_hop };
 }
 
-// Go through all the interfaces, and route every incoming datagram to its proper outgoing interface.
+// 遍历所有接口，并将每个传入的数据报路由到其正确的传出接口
 void Router::route()
 {
-  for ( const auto& interface : _interfaces ) { // 遍历所有接口
-    auto&& datagrams_received { interface->datagrams_received() };
-    while ( not datagrams_received.empty() ) { // 遍历当前接接收到的数据报
+  for ( const auto& interface : _interfaces ) {                    // 遍历所有接口
+    auto&& datagrams_received { interface->datagrams_received() }; // 左值引用
+    while ( not datagrams_received.empty() ) {                     // 遍历当前接接收到的数据报
       InternetDatagram datagram { move( datagrams_received.front() ) };
       datagrams_received.pop();
 
@@ -38,7 +39,7 @@ void Router::route()
       datagram.header.compute_checksum(); // 检验和
 
       const optional<info>& mp { match( datagram.header.dst ) }; // 最长前缀匹配
-      if ( not mp.has_value() ) {
+      if ( not mp.has_value() ) {                                // 没有默认路由，丢弃
         continue;
       }
       const auto& [num, next_hop] { mp.value() };
@@ -52,6 +53,9 @@ void Router::route()
 {
   auto adaptor = views::filter( [&addr]( const auto& mp ) { return mp.contains( addr >>= 1 ); } )
                  | views::transform( [&addr]( const auto& mp ) -> info { return mp.at( addr ); } );
-  auto res { routing_table_ | views::reverse | adaptor | views::take( 1 ) }; // just kidding
+  auto res { routing_table_ | views::reverse | adaptor | views::take( 1 ) }; //
   return res.empty() ? nullopt : optional<info> { res.front() };
 }
+
+// 20 管道
+// 20 惰性视图

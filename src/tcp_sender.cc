@@ -15,8 +15,10 @@ uint64_t TCPSender::consecutive_retransmissions() const
 
 void TCPSender::push( const TransmitFunction& transmit )
 {
+  // 零窗口探测
   uint64_t effective_window = ( window_size_ == 0 ) ? 1 : window_size_;
 
+  // 尽可能多地发送
   while ( effective_window > sequence_numbers_in_flight() ) {
     if ( fin_sent_ )
       break;
@@ -24,9 +26,8 @@ void TCPSender::push( const TransmitFunction& transmit )
     TCPSenderMessage msg;
     msg.seqno = Wrap32::wrap( next_seqno_, isn_ );
 
-    // --- 核心修复：同步 RST 状态 ---
+    // 同步 RST 状态
     msg.RST = input_.has_error();
-    // ----------------------------
 
     if ( !syn_sent_ ) {
       msg.SYN = true;
@@ -78,11 +79,12 @@ TCPSenderMessage TCPSender::make_empty_message() const
 
 void TCPSender::receive( const TCPReceiverMessage& msg )
 {
-  window_size_ = msg.window_size;
   if ( msg.RST ) {
     input_.set_error();
     return;
   }
+
+  window_size_ = msg.window_size;
 
   if ( !msg.ackno.has_value() )
     return;
@@ -119,7 +121,6 @@ void TCPSender::receive( const TCPReceiverMessage& msg )
   }
 
   // 确认收到新窗口信息后，尝试发送新数据
-  // 注意：在测试中通常要在 receive 之后调用 push
 }
 
 void TCPSender::tick( uint64_t ms_since_last_tick, const TransmitFunction& transmit )
@@ -129,19 +130,21 @@ void TCPSender::tick( uint64_t ms_since_last_tick, const TransmitFunction& trans
 
   timer_ms_ += ms_since_last_tick;
 
-  if ( timer_ms_ >= cur_RTO_ms_ ) {
-    // 重传最早的未确认段
-    if ( !outstanding_segments_.empty() ) {
-      transmit( outstanding_segments_.front() );
+  // 超时重传
+  if ( timer_ms_ >= cur_RTO_ms_ && !outstanding_segments_.empty() ) {
+    // 仅重传最早的未确认段
+    transmit( outstanding_segments_.front() );
 
-      // 如果窗口不为 0，才进行退避（Backoff）
-      if ( window_size_ > 0 ) {
-        consecutive_retransmissions_++;
-        cur_RTO_ms_ *= 2;
-      }
-
-      // 重置计时器
-      timer_ms_ = 0;
+    // 如果窗口不为 0，才进行退避，延长当前超时时间
+    // window_size_ > 0 这个判断是在区分 拥塞控制 和 流量控制
+    // 窗口>0，网络丢了包，必须指数退避，计入重传次数
+    // 窗口=0，对端没地方放，只是探针，别退避，别计数，保持固定频率探针
+    if ( window_size_ > 0 ) {
+      consecutive_retransmissions_++;
+      cur_RTO_ms_ *= 2;
     }
+
+    // 重置计时器
+    timer_ms_ = 0;
   }
 }

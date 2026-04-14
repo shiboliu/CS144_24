@@ -47,20 +47,20 @@ private:
   // Variables initialized in constructor
   ByteStream input_;
   Wrap32 isn_;
-  uint64_t initial_RTO_ms_ {};
-  uint64_t cur_RTO_ms_ {};
+  uint64_t initial_RTO_ms_ {}; // 初始超时时间
+  uint64_t cur_RTO_ms_ {};     // 当前超时时间，实际有上限
 
-  uint64_t next_seqno_ { 0 };       // bytes_send_
+  uint64_t next_seqno_ { 0 };       // bytes_send_ + 1
   uint64_t last_acked_seqno_ { 0 }; // bytes_ack_
 
-  uint64_t consecutive_retransmissions_ { 0 };
-  uint16_t window_size_ { 1 }; // 接收方通告的窗口大小，限制发送发发送
+  uint64_t consecutive_retransmissions_ { 0 }; // 连续重传次数，用来判断是否放弃连接
+  uint16_t window_size_ { 1 };                 // 接收方通告的窗口大小，限制发送发发送
 
   bool syn_sent_ { false };
   bool fin_sent_ { false };
 
-  uint64_t timer_ms_ { 0 };
-  bool timer_running_ { false };
+  uint64_t timer_ms_ { 0 };      // 计时器累计值
+  bool timer_running_ { false }; // 是否启动
 
   std::queue<TCPSenderMessage> outstanding_segments_ {}; // 存储所有已发送但尚未被确定（ACK）的报文
 };

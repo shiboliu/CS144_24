@@ -18,14 +18,14 @@ void Writer::push( string data )
 
   uint64_t len = min( data.size(), available_capacity() );
   if ( len < data.size() ) {
-    data.resize( len );
+    data.resize( len ); // size变小，后面添加'\0'，capacity 不变
   }
 
   bytes_pushed_ += len;
   bytes_buffered_ += len;
 
   // 将数据移动进容器，避免深度拷贝
-  buffer_.push_back( std::move( data ) );
+  buffer_.emplace_back( std::move( data ) );
 
   // 如果之前是空的，需要初始化视图
   if ( buffer_.size() == 1 ) {

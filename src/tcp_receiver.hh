@@ -10,10 +10,8 @@ public:
   // Construct with given Reassembler
   explicit TCPReceiver( Reassembler&& reassembler ) : reassembler_( std::move( reassembler ) ) {}
 
-  //
   // The TCPReceiver receives TCPSenderMessages, inserting their payload into the Reassembler
   // at the correct stream index.
-  //
   void receive( TCPSenderMessage message );
 
   // The TCPReceiver sends TCPReceiverMessages to the peer's TCPSender.
@@ -28,5 +26,5 @@ public:
 private:
   Reassembler reassembler_;
 
-  std::optional<Wrap32> zero_point_ {};
+  std::optional<Wrap32> zero_point_ {}; // * 17 ISN
 };

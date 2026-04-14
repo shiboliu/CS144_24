@@ -43,7 +43,7 @@ void Reassembler::add_to_storage( uint64_t first_index, string data )
 {
   Interval new_int { first_index, std::move( data ) };
 
-  // 查找第一个起始位置不小于 new_int.begin 的区间 O(log N)
+  // 查找第一个起始位置 >= new_int.begin 的区间 O(log N)
   auto it = buf_.lower_bound( new_int );
 
   // --- 向后合并 (Merge with successors) ---
@@ -61,10 +61,11 @@ void Reassembler::add_to_storage( uint64_t first_index, string data )
   if ( it != buf_.begin() ) {
     auto prev = std::prev( it );
     if ( prev->end() >= new_int.begin ) {
+      // 新区间被完全包含在之前的区间中，直接放弃
       if ( prev->end() >= new_int.end() ) {
-        // 新区间被完全包含在之前的区间中，直接放弃
         return;
       }
+
       // 部分重叠，截取新区间后缀拼接到前一个区间
       string combined_data = prev->data + new_int.data.substr( prev->end() - new_int.begin );
       uint64_t combined_begin = prev->begin;

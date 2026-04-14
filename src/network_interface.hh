@@ -16,6 +16,7 @@ class NetworkInterface
 {
 public:
   // An abstraction for the physical output port where the NetworkInterface sends Ethernet frames
+  // inner class
   class OutputPort
   {
   public:

@@ -45,7 +45,11 @@ private:
   // routing_table_[prefix_length] = unordered_map<prefix, <interface_num, next_hop>>
   std::array<std::unordered_map<uint32_t, info>, 32> routing_table_ {};
 
+private:
   // 最长前缀匹配
   // \param[uint32_t] 目标 IP Addr
   [[nodiscard]] auto match( uint32_t ) const noexcept -> std::optional<info>;
 };
+
+// * [[nodiscard]] 17，不应该忽略返回值
+// * auto -> std::optional<info> 后缀返回类型
